@@ -2,259 +2,86 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="theme.js"></script>
 <style>
   :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --ink: #161616; --dim: #6a6a66; --line: #dcdcd7;
+    --track: #e7e7e3; --chip: #fff; --chip-shadow: #0002;
+    --sw-off: #cfcfca; --on: #1f8a4c; --cut: #d93a2b; --err: #b3261e;
+  }
+  :root[data-theme="dark"] {
     color-scheme: dark;
-    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --bg: #161718; --ink: #ecebe8; --dim: #9a9995; --line: #2c2d2f;
+    --track: #232426; --chip: #36373b; --chip-shadow: #0006;
+    --sw-off: #3d3e42; --on: #2fa865; --cut: #ff5a4a; --err: #ff8a80;
   }
   * { box-sizing: border-box; }
+  html { background: var(--bg); }
   body {
-    margin: 0;
-    width: 284px;
-    padding: 16px;
-    background: #111317;
-    color: #f0f2f5;
-    display: grid;
-    gap: 12px;
+    margin: 0; width: 272px; padding: 16px 18px 18px;
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   }
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14.5px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .brand img {
-    width: 20px;
-    height: 20px;
-    border-radius: 5px;
-  }
-  .pill {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: #1d2128;
-    color: #8b94a0;
-    border: 1px solid #2a303a;
-  }
-  .pill.on {
-    background: #22c55e1f;
-    color: #4ade80;
-    border-color: #22c55e55;
-  }
-  button.toggle {
-    width: 100%;
-    height: 44px;
-    border-radius: 11px;
-    border: 1px solid #ef4444;
-    background: #dc2626;
-    color: #fff;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 650;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
-  }
-  button.toggle:hover { background: #ef4444; }
-  button.toggle:active { transform: scale(0.98); }
-  button.toggle[aria-pressed="true"] {
-    background: #18271e;
-    border-color: #22c55e88;
-    color: #4ade80;
-  }
-  button.toggle[aria-pressed="true"]:hover {
-    background: #1f3327;
-  }
-  button.toggle:disabled {
-    opacity: 0.45;
-    cursor: default;
-    transform: none;
-  }
-  .card {
-    background: #171a20;
-    border: 1px solid #242933;
-    border-radius: 10px;
-    padding: 10px 12px;
-    display: grid;
-    gap: 8px;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
-    color: #a3acb8;
-  }
-  .val {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    color: #e2e6ec;
-  }
-  input[type="range"] {
-    width: 100%;
-    margin: 0;
-    accent-color: #22c55e;
-    cursor: pointer;
-  }
-  .seg {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    background: #111317;
-    padding: 3px;
-    border-radius: 8px;
-    border: 1px solid #222731;
-  }
-  .seg button {
-    border: 1px solid transparent;
-    background: transparent;
-    color: #8b94a0;
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    padding: 5px 4px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-  }
-  .seg button:hover {
-    color: #d4dae3;
-  }
-  .seg button[aria-checked="true"] {
-    background: #1c2420;
-    border-color: #22c55e66;
-    color: #4ade80;
-  }
-  .hint {
-    font-size: 11px;
-    color: #76808e;
-    line-height: 1.3;
-  }
-  .meters {
-    display: grid;
-    gap: 7px;
-  }
-  .meters[hidden] { display: none; }
-  .meter-row {
-    display: grid;
-    gap: 4px;
-  }
-  .meter-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #8b94a0;
-  }
-  .bar-bg {
-    height: 6px;
-    border-radius: 999px;
-    background: #232832;
-    overflow: hidden;
-  }
-  .bar-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    transition: width 0.08s linear;
-  }
-  .bar-fill.cancelled { background: #ef4444; opacity: 0.7; }
-  .bar-fill.cage { background: #22c55e; }
-  .err {
-    color: #fca5a5;
-    font-size: 12px;
-    background: #ef44441a;
-    border: 1px solid #ef444444;
-    border-radius: 8px;
-    padding: 8px 10px;
-  }
+  ::selection { background: color-mix(in srgb, var(--on) 30%, transparent); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .row { display: flex; align-items: center; gap: 10px; }
+  .main { flex: 1; font-size: 15px; font-weight: 600; }
+
+  .night { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none;
+           color: var(--dim); cursor: pointer; display: grid; place-items: center; }
+  .night:hover { color: var(--ink); background: var(--track); }
+  .night svg { width: 15px; height: 15px; }
+  .night .sun { display: none; }
+  :root[data-theme="dark"] .night .sun { display: block; }
+  :root[data-theme="dark"] .night .moon { display: none; }
+
+  .sw { width: 46px; height: 28px; border-radius: 14px; border: 0; padding: 0; background: var(--sw-off);
+        position: relative; cursor: pointer; flex: none; transition: background 180ms ease-out; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+               background: #fff; box-shadow: 0 1px 3px #0003; transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+  .sw[aria-checked="true"] { background: var(--on); }
+  .sw[aria-checked="true"]::after { transform: translateX(18px); }
+  .sw:disabled { opacity: 0.5; cursor: default; }
+
+  .wave { display: block; width: 100%; height: 44px; margin-top: 12px; }
+  .err { margin: 6px 0 0; font-size: 13px; color: var(--err); }
   .err[hidden] { display: none; }
-  .foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #6b7280;
-  }
-  kbd {
-    font: 11px ui-monospace, Menlo, monospace;
-    background: #1c2028;
-    border: 1px solid #2d3340;
-    border-radius: 4px;
-    padding: 1px 5px;
-    color: #a3acb8;
-  }
+
+  .set { margin-top: 14px; display: grid; gap: 14px; }
+  body.blocked .set, body.blocked .wave { display: none; }
+
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--track); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: none; font: inherit; font-size: 13px; color: var(--dim); padding: 8px 0;
+                border-radius: 6px; cursor: pointer; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] { background: var(--chip); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px var(--chip-shadow); }
+
+  .boost { display: grid; grid-template-columns: auto 1fr 3.2em; align-items: center; gap: 10px; font-size: 13px; }
+  .boost output { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); cursor: pointer; }
 </style>
 </head>
 <body>
-  <div class="head">
-    <div class="brand">
-      <img src="icons/icon48.png" alt="">
-      <span>Mute Commentary</span>
-    </div>
-    <span class="pill" id="pill">OFF</span>
+  <div class="row">
+    <span class="main" id="lab">Mute commentary</span>
+    <button class="night" id="night" type="button" aria-label="Night mode" aria-pressed="false">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    </button>
+    <button class="sw" id="toggle" role="switch" aria-checked="false" aria-labelledby="lab"></button>
   </div>
-
-  <button class="toggle" id="toggle" aria-pressed="false">
-    Mute Commentary
-  </button>
-
-  <div class="err" id="err" hidden></div>
-
-  <div class="card">
-    <div class="row">
-      <span>Cage &amp; Crowd Boost</span>
-      <span class="val" id="boost-val">3.0×</span>
-    </div>
-    <input type="range" id="boost" min="1.0" max="6.0" step="0.2" value="3.0">
-  </div>
-
-  <div class="card">
-    <div class="row">
-      <span>Audio Profile</span>
-      <span class="val" id="mode-val">Balanced</span>
-    </div>
-    <div class="seg" id="mode-seg" role="radiogroup" aria-label="Audio Profile">
+  <canvas class="wave" id="wave" aria-hidden="true"></canvas>
+  <p class="err" id="err" hidden></p>
+  <div class="set">
+    <div class="seg" id="mode-seg" role="radiogroup" aria-label="Strength">
       <button type="button" role="radio" data-mode="natural" aria-checked="false">Natural</button>
       <button type="button" role="radio" data-mode="balanced" aria-checked="true">Balanced</button>
       <button type="button" role="radio" data-mode="strict" aria-checked="false">Strict</button>
     </div>
-    <div class="hint" id="mode-hint">Full bass, true stereo &amp; clean voice mute</div>
+    <label class="boost"><span>Boost</span><input type="range" id="boost" min="1.0" max="6.0" step="0.2" value="3.0"><output id="boost-val">3.0×</output></label>
   </div>
-
-  <div class="card meters" id="meters" hidden>
-    <div class="meter-row">
-      <div class="meter-label">
-        <span>Commentary (cancelled)</span>
-        <span style="color:#f87171;">MUTED</span>
-      </div>
-      <div class="bar-bg"><div class="bar-fill cancelled" id="bar-mid"></div></div>
-    </div>
-    <div class="meter-row">
-      <div class="meter-label">
-        <span>Cage &amp; Crowd (kept)</span>
-        <span style="color:#4ade80;">LIVE</span>
-      </div>
-      <div class="bar-bg"><div class="bar-fill cage" id="bar-side"></div></div>
-    </div>
-  </div>
-
-  <div class="foot">
-    <span>Hi-Fi spectral cancel</span>
-    <span>Shortcut <kbd>Alt+C</kbd></span>
-  </div>
-
   <script src="popup.js"></script>
 </body>
 </html>
