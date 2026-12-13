@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    color-scheme: dark;
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    width: 280px;
+    padding: 16px;
+    background: #111317;
+    color: #f0f2f5;
+    display: grid;
+    gap: 14px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand img {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #1d2128;
+    color: #8b94a0;
+    border: 1px solid #2a303a;
+  }
+  .pill.on {
+    background: #22c55e1f;
+    color: #4ade80;
+    border-color: #22c55e55;
+  }
+  button.toggle {
+    width: 100%;
+    height: 44px;
+    border-radius: 11px;
+    border: 1px solid #ef4444;
+    background: #dc2626;
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 650;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button.toggle:hover { background: #ef4444; }
+  button.toggle:active { transform: scale(0.98); }
+  button.toggle[aria-pressed="true"] {
+    background: #18271e;
+    border-color: #22c55e88;
+    color: #4ade80;
+  }
+  button.toggle[aria-pressed="true"]:hover {
+    background: #1f3327;
+  }
+  button.toggle:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+  }
+  .card {
+    background: #171a20;
+    border: 1px solid #242933;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #a3acb8;
+  }
+  .val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #e2e6ec;
+  }
+  input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: #22c55e;
+    cursor: pointer;
+  }
+  .meters {
+    display: grid;
+    gap: 7px;
+  }
+  .meters[hidden] { display: none; }
+  .meter-row {
+    display: grid;
+    gap: 4px;
+  }
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #8b94a0;
+  }
+  .bar-bg {
+    height: 6px;
+    border-radius: 999px;
+    background: #232832;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.08s linear;
+  }
+  .bar-fill.cancelled { background: #ef4444; opacity: 0.7; }
+  .bar-fill.cage { background: #22c55e; }
+  .err {
+    color: #fca5a5;
+    font-size: 12px;
+    background: #ef44441a;
+    border: 1px solid #ef444444;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .err[hidden] { display: none; }
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #6b7280;
+  }
+  kbd {
+    font: 11px ui-monospace, Menlo, monospace;
+    background: #1c2028;
+    border: 1px solid #2d3340;
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: #a3acb8;
+  }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="">
+      <span>Mute Commentary</span>
+    </div>
+    <span class="pill" id="pill">OFF</span>
+  </div>
+
+  <button class="toggle" id="toggle" aria-pressed="false">
+    Mute Commentary
+  </button>
+
+  <div class="err" id="err" hidden></div>
+
+  <div class="card">
+    <div class="row">
+      <span>Cage &amp; Crowd Boost</span>
+      <span class="val" id="boost-val">5.0×</span>
+    </div>
+    <input type="range" id="boost" min="1.5" max="8.0" step="0.5" value="5.0">
+  </div>
+
+  <div class="card meters" id="meters" hidden>
+    <div class="meter-row">
+      <div class="meter-label">
+        <span>Commentary (cancelled)</span>
+        <span style="color:#f87171;">MUTED</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill cancelled" id="bar-mid"></div></div>
+    </div>
+    <div class="meter-row">
+      <div class="meter-label">
+        <span>Cage &amp; Crowd (kept)</span>
+        <span style="color:#4ade80;">LIVE</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill cage" id="bar-side"></div></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>L − R stereo cancel</span>
+    <span>Shortcut <kbd>Alt+C</kbd></span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
