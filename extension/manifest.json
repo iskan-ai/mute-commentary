@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mute Commentary",
-  "version": "1.0.0",
-  "description": "Mute sports commentators while keeping punches, octagon mics, corners, and crowd noise (L − R stereo cancellation).",
+  "version": "2.0.0",
+  "description": "Mute sports commentators while keeping hi-fi stereo punches, bass, octagon mics, corners, and crowd noise.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

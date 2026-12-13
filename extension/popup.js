@@ -1,7 +1,23 @@
 const $ = id => document.getElementById(id);
 
+const MODE_META = {
+  natural: {
+    label: "Natural",
+    hint: "Maximum bass & stereo fidelity for HD streams",
+  },
+  balanced: {
+    label: "Balanced",
+    hint: "Full bass, true stereo & clean voice mute",
+  },
+  strict: {
+    label: "Strict",
+    hint: "Strongest mute for compressed or loud commentary",
+  },
+};
+
 let tab = null;
 let active = false;
+let currentMode = "balanced";
 let meterTimer = 0;
 
 function showError(msg) {
@@ -29,6 +45,16 @@ function render(isOn) {
   } else {
     $("bar-mid").style.width = "0%";
     $("bar-side").style.width = "0%";
+  }
+}
+
+function renderMode(mode) {
+  const m = MODE_META[mode] ? mode : "balanced";
+  currentMode = m;
+  $("mode-val").textContent = MODE_META[m].label;
+  $("mode-hint").textContent = MODE_META[m].hint;
+  for (const btn of $("mode-seg").querySelectorAll("button[data-mode]")) {
+    btn.setAttribute("aria-checked", String(btn.dataset.mode === m));
   }
 }
 
@@ -61,6 +87,9 @@ function setBoostLabel(v) {
     $("boost").value = String(st.boost);
     setBoostLabel(st.boost);
   }
+  if (st?.mode) {
+    renderMode(st.mode);
+  }
   render(!!st?.active);
 
   $("boost").oninput = () => {
@@ -68,6 +97,14 @@ function setBoostLabel(v) {
     setBoostLabel(val);
     chrome.runtime.sendMessage({ cmd: "boost", tabId: tab.id, boost: val }).catch(() => {});
   };
+
+  for (const btn of $("mode-seg").querySelectorAll("button[data-mode]")) {
+    btn.onclick = () => {
+      const m = btn.dataset.mode;
+      renderMode(m);
+      chrome.runtime.sendMessage({ cmd: "mode", tabId: tab.id, mode: m }).catch(() => {});
+    };
+  }
 
   $("toggle").onclick = async () => {
     showError("");
@@ -86,7 +123,13 @@ function setBoostLabel(v) {
           });
         });
         const boost = parseFloat($("boost").value);
-        const res = await chrome.runtime.sendMessage({ cmd: "start", tabId: tab.id, streamId, boost });
+        const res = await chrome.runtime.sendMessage({
+          cmd: "start",
+          tabId: tab.id,
+          streamId,
+          boost,
+          mode: currentMode,
+        });
         if (!res?.ok) throw new Error(res?.error || "Failed to start");
         render(true);
       }

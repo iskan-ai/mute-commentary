@@ -1,7 +1,10 @@
 // Offscreen Web Audio engine for Mute Commentary.
-// Cancels dead-center commentary using L - R stereo subtraction while boosting stereo cage/crowd audio.
+// Runs a Hi-Fi STFT True-Stereo Center Cancellation AudioWorklet followed by a
+// transparent mastering chain (sub-sonic cleanup, punch/air tone shaping,
+// punch-preserving glue compression, and brickwall peak limiting).
 
-const sessions = new Map(); // tabId -> { stream, ctx, makeup, midAnalyser, sideAnalyser, bufMid, bufSide }
+const sessions = new Map();
+// tabId -> { stream, ctx, worklet, makeup, master, outAnalyser, bufOut, levels, mode }
 
 function rms(analyser, buf) {
   analyser.getFloatTimeDomainData(buf);
@@ -10,7 +13,7 @@ function rms(analyser, buf) {
   return Math.sqrt(sum / buf.length);
 }
 
-async function startTab({ tabId, streamId, boost = 5.0 }) {
+async function startTab({ tabId, streamId, boost = 3.0, mode = "balanced" }) {
   if (sessions.has(tabId)) {
     await stopTab(tabId);
   }
@@ -25,70 +28,122 @@ async function startTab({ tabId, streamId, boost = 5.0 }) {
     video: false,
   });
 
-  const ctx = new AudioContext();
+  const ctx = new AudioContext({ latencyHint: "playback" });
+
+  try {
+    await ctx.audioWorklet.addModule(chrome.runtime.getURL("worklet.js"));
+  } catch (err) {
+    stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    try { await ctx.close(); } catch {}
+    throw new Error(`Audio engine failed to load: ${err?.message || err}`);
+  }
+
   const src = ctx.createMediaStreamSource(stream);
 
-  // L - R path: invert Right channel and sum with Left to cancel dead-center commentary
-  const split = ctx.createChannelSplitter(2);
-  const invR = ctx.createGain();
-  invR.gain.value = -1;
+  // Stage 1: Hi-Fi STFT True-Stereo Center Cancellation Worklet
+  const worklet = new AudioWorkletNode(ctx, "commentary-cancel-processor", {
+    numberOfInputs: 1,
+    numberOfOutputs: 1,
+    outputChannelCount: [2],
+    channelCount: 2,
+    channelCountMode: "explicit",
+    channelInterpretation: "speakers",
+  });
+  worklet.port.postMessage({ cmd: "config", mode });
 
-  const sideSum = ctx.createGain();
-  sideSum.channelCount = 1;
-  sideSum.channelCountMode = "explicit";
+  // Stage 2: Mastering Tone Polish
+  // Sub-sonic HPF removes inaudible DC / rumble mud before bass shelf & dynamics
+  const hpf = ctx.createBiquadFilter();
+  hpf.type = "highpass";
+  hpf.frequency.value = 28;
+  hpf.Q.value = 0.707;
 
-  // Makeup gain (~+14 dB default because Side is typically ~15 dB quieter than Mid)
+  // Tight octagon punch & mat weight
+  const lowShelf = ctx.createBiquadFilter();
+  lowShelf.type = "lowshelf";
+  lowShelf.frequency.value = 75;
+  lowShelf.gain.value = 1.8;
+
+  // Gentle de-harshness dip tames vocal-band AAC residual & arena PA glare
+  const deHarsh = ctx.createBiquadFilter();
+  deHarsh.type = "peaking";
+  deHarsh.frequency.value = 3600;
+  deHarsh.Q.value = 1.3;
+  deHarsh.gain.value = -1.5;
+
+  // Crisp leather slap & open stadium air
+  const airShelf = ctx.createBiquadFilter();
+  airShelf.type = "highshelf";
+  airShelf.frequency.value = 10500;
+  airShelf.gain.value = 1.0;
+
+  // Stage 3: User-controlled Cage & Crowd Boost
   const makeup = ctx.createGain();
   makeup.gain.value = boost;
 
-  // Gentle compressor to keep punches/crowd loud without clipping
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -18;
-  comp.knee.value = 12;
-  comp.ratio.value = 4;
-  comp.attack.value = 0.005;
-  comp.release.value = 0.15;
+  // Stage 4: Two-Stage Transparent Dynamics
+  // Glue compressor with 25ms attack lets punch & kick transients snap through unsquashed
+  const glueComp = ctx.createDynamicsCompressor();
+  glueComp.threshold.value = -16;
+  glueComp.knee.value = 14;
+  glueComp.ratio.value = 2.4;
+  glueComp.attack.value = 0.025;
+  glueComp.release.value = 0.18;
 
-  // Smooth fade-in to avoid clicks on toggle
+  // Transparent brickwall safety limiter prevents clipping during huge KO crowd eruptions
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -1.5;
+  limiter.knee.value = 2;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.001;
+  limiter.release.value = 0.06;
+
+  // Smooth click-free fade-in
   const master = ctx.createGain();
-  master.gain.setValueAtTime(0.001, ctx.currentTime);
-  master.gain.exponentialRampToValueAtTime(1.0, ctx.currentTime + 0.04);
+  master.gain.setValueAtTime(0.0001, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.045);
 
-  src.connect(split);
-  split.connect(sideSum, 0);
-  split.connect(invR, 1);
-  invR.connect(sideSum);
-  sideSum.connect(makeup).connect(comp).connect(master).connect(ctx.destination);
+  src
+    .connect(worklet)
+    .connect(hpf)
+    .connect(lowShelf)
+    .connect(deHarsh)
+    .connect(airShelf)
+    .connect(makeup)
+    .connect(glueComp)
+    .connect(limiter)
+    .connect(master)
+    .connect(ctx.destination);
 
-  // Silent Mid (L + R) meter tap so the popup can show cancelled commentary vs kept cage audio
-  const midSum = ctx.createGain();
-  midSum.channelCount = 1;
-  midSum.channelCountMode = "explicit";
-  midSum.gain.value = 0.5;
-  const midAnalyser = ctx.createAnalyser();
-  midAnalyser.fftSize = 256;
-  const silent = ctx.createGain();
-  silent.gain.value = 0;
-  split.connect(midSum, 0);
-  split.connect(midSum, 1);
-  midSum.connect(midAnalyser).connect(silent).connect(ctx.destination);
-
-  const sideAnalyser = ctx.createAnalyser();
-  sideAnalyser.fftSize = 256;
-  comp.connect(sideAnalyser);
+  // Output meter tap (reflects live boosted & mastered cage/crowd level)
+  const outAnalyser = ctx.createAnalyser();
+  outAnalyser.fftSize = 256;
+  limiter.connect(outAnalyser);
 
   if (ctx.state === "suspended") {
     await ctx.resume();
   }
 
+  const levels = { cancelled: 0, kept: 0, balanceDb: 0 };
+  worklet.port.onmessage = e => {
+    const d = e.data;
+    if (d && d.type === "levels") {
+      levels.cancelled = d.cancelled;
+      levels.kept = d.kept;
+      levels.balanceDb = d.balanceDb || 0;
+    }
+  };
+
   const session = {
     stream,
     ctx,
+    worklet,
     makeup,
-    midAnalyser,
-    sideAnalyser,
-    bufMid: new Float32Array(midAnalyser.fftSize),
-    bufSide: new Float32Array(sideAnalyser.fftSize),
+    master,
+    outAnalyser,
+    bufOut: new Float32Array(outAnalyser.fftSize),
+    levels,
+    mode,
   };
   sessions.set(tabId, session);
 
@@ -110,6 +165,18 @@ async function stopTab(tabId) {
   if (!s) return { ok: true, remaining: sessions.size };
   sessions.delete(tabId);
 
+  // Click-free fade-out before tearing down AudioContext
+  try {
+    const now = s.ctx.currentTime;
+    s.master.gain.cancelScheduledValues(now);
+    s.master.gain.setValueAtTime(Math.max(0.0001, s.master.gain.value), now);
+    s.master.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+    await new Promise(r => setTimeout(r, 30));
+  } catch {}
+
+  try {
+    s.worklet.port.onmessage = null;
+  } catch {}
   try {
     s.stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
   } catch {}
@@ -127,11 +194,20 @@ function setBoost(tabId, boost) {
   return { ok: true };
 }
 
+function setMode(tabId, mode) {
+  const s = sessions.get(tabId);
+  if (!s) return { ok: false };
+  s.mode = mode;
+  s.worklet.port.postMessage({ cmd: "config", mode });
+  return { ok: true };
+}
+
 function getLevels(tabId) {
   const s = sessions.get(tabId);
   if (!s) return { ok: false, active: false };
-  const mid = Math.min(1, rms(s.midAnalyser, s.bufMid) * 4.5);
-  const side = Math.min(1, rms(s.sideAnalyser, s.bufSide) * 3.5);
+  // Perceptual log-compressed scaling for lively, readable meters
+  const mid = Math.min(1, Math.pow(s.levels.cancelled * 6.0, 0.75));
+  const side = Math.min(1, Math.pow(rms(s.outAnalyser, s.bufOut) * 3.2, 0.75));
   return { ok: true, active: true, mid, side };
 }
 
@@ -154,16 +230,21 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
 
   if (msg.cmd === "offscreen_boost") {
     reply(setBoost(msg.tabId, msg.boost));
-    return;
+    return true;
+  }
+
+  if (msg.cmd === "offscreen_mode") {
+    reply(setMode(msg.tabId, msg.mode));
+    return true;
   }
 
   if (msg.cmd === "offscreen_levels") {
     reply(getLevels(msg.tabId));
-    return;
+    return true;
   }
 
   if (msg.cmd === "offscreen_has") {
     reply({ active: sessions.has(msg.tabId), count: sessions.size });
-    return;
+    return true;
   }
 });

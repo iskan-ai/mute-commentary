@@ -23,7 +23,7 @@ Works in **Chrome, Brave, Edge, Arc, and Opera** on any site (ESPN+, UFC Fight P
 
 ## How it works
 
-Commentators are mixed dead-center (identical in Left & Right ears). Punches, corners, and the crowd are stereo (different in Left & Right). Subtracting **Left − Right** cancels the commentators out and leaves the cage audio — zero lag, no AI.
+Commentators are mixed dead-center (identical in Left & Right ears), while punches, corners, and the crowd have rich stereo depth and sub-bass impact. A real-time **Hi-Fi Spectral AudioWorklet** removes only the dead-center vocal frequencies while preserving full sub-bass (< 80–110 Hz), true stereo imaging, constant-power crowd ambience, and adaptive L/R balance — zero AI bloat, 100% local in your browser.
 
 ![How Mute Commentary works](assets/how-it-works.gif)
 
@@ -31,6 +31,7 @@ Commentators are mixed dead-center (identical in Left & Right ears). Punches, co
 
 ## Quick notes
 
-- **Works best on HD stereo streams** (UFC, boxing, NFL, NBA, etc.). Mono or heavily compressed streams won't cancel as cleanly.
+- **Works best on HD stereo streams** (UFC, boxing, NFL, NBA, etc.). Mono streams won't cancel as cleanly.
+- **Audio Profile:** Switch live between **Natural** (max bass & stereo for HD streams), **Balanced** (default), and **Strict** (strongest mute for heavily compressed or loud commentary).
 - **Volume too quiet or loud?** Use the **Cage & Crowd Boost** slider in the popup.
-- **Safe?** Zero tracking, zero internet requests. The entire extension is ~150 lines of code in [`extension/`](extension/).
+- **Safe?** Zero tracking, zero internet requests — all audio DSP runs locally in [`extension/`](extension/).

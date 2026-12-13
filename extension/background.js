@@ -1,7 +1,13 @@
 // Background service worker for Mute Commentary.
 // Manages the offscreen audio engine, per-tab state, toolbar badge, and Alt+C shortcut.
 
-const DEFAULT_BOOST = 5.0;
+const DEFAULT_BOOST = 3.0;
+const MIN_BOOST = 1.0;
+const MAX_BOOST = 6.0;
+const BOOST_SCHEMA_VERSION = 2;
+
+const DEFAULT_MODE = "balanced";
+const VALID_MODES = new Set(["natural", "balanced", "strict"]);
 
 async function getActiveTabs() {
   try {
@@ -20,10 +26,32 @@ async function saveActiveTabs(set) {
 
 async function getBoost() {
   try {
-    const { boost } = await chrome.storage.local.get({ boost: DEFAULT_BOOST });
-    return typeof boost === "number" && boost >= 1 && boost <= 10 ? boost : DEFAULT_BOOST;
+    const { boost, boostSchemaVersion } = await chrome.storage.local.get({
+      boost: DEFAULT_BOOST,
+      boostSchemaVersion: 1,
+    });
+    // Migrate v1 users (who had old L - R 5.0x default) cleanly to calibrated v2 default
+    if (boostSchemaVersion < BOOST_SCHEMA_VERSION) {
+      await chrome.storage.local.set({
+        boost: DEFAULT_BOOST,
+        boostSchemaVersion: BOOST_SCHEMA_VERSION,
+      });
+      return DEFAULT_BOOST;
+    }
+    return typeof boost === "number" && boost >= MIN_BOOST && boost <= MAX_BOOST
+      ? boost
+      : DEFAULT_BOOST;
   } catch {
     return DEFAULT_BOOST;
+  }
+}
+
+async function getMode() {
+  try {
+    const { mode } = await chrome.storage.local.get({ mode: DEFAULT_MODE });
+    return VALID_MODES.has(mode) ? mode : DEFAULT_MODE;
+  } catch {
+    return DEFAULT_MODE;
   }
 }
 
@@ -48,7 +76,7 @@ async function ensureOffscreen() {
     await chrome.offscreen.createDocument({
       url: "offscreen.html",
       reasons: ["USER_MEDIA"],
-      justification: "Process tab audio with L - R stereo cancellation to mute commentary",
+      justification: "Process tab audio with Hi-Fi spectral center cancellation to mute commentary",
     });
   } catch (e) {
     if (!String(e?.message || e).includes("Only a single offscreen")) throw e;
@@ -61,8 +89,11 @@ async function closeOffscreen() {
   } catch {}
 }
 
-async function startMute(tabId, streamId, boost) {
-  const b = typeof boost === "number" ? boost : await getBoost();
+async function startMute(tabId, streamId, boost, mode) {
+  const b = typeof boost === "number" && boost >= MIN_BOOST && boost <= MAX_BOOST
+    ? boost
+    : await getBoost();
+  const m = VALID_MODES.has(mode) ? mode : await getMode();
   await ensureOffscreen();
   const res = await chrome.runtime.sendMessage({
     target: "offscreen",
@@ -70,6 +101,7 @@ async function startMute(tabId, streamId, boost) {
     tabId,
     streamId,
     boost: b,
+    mode: m,
   });
   if (!res?.ok) {
     const tabs = await getActiveTabs();
@@ -80,7 +112,7 @@ async function startMute(tabId, streamId, boost) {
   tabs.add(tabId);
   await saveActiveTabs(tabs);
   setBadge(tabId, true);
-  return { ok: true, active: true, boost: b };
+  return { ok: true, active: true, boost: b, mode: m };
 }
 
 async function stopMute(tabId) {
@@ -159,15 +191,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
 
   if (msg.cmd === "status") {
     (async () => {
-      const active = await isTabActive(msg.tabId);
-      const boost = await getBoost();
-      reply({ ok: true, active, boost });
+      const [active, boost, mode] = await Promise.all([
+        isTabActive(msg.tabId),
+        getBoost(),
+        getMode(),
+      ]);
+      reply({ ok: true, active, boost, mode });
     })();
     return true;
   }
 
   if (msg.cmd === "start") {
-    startMute(msg.tabId, msg.streamId, msg.boost)
+    startMute(msg.tabId, msg.streamId, msg.boost, msg.mode)
       .then(reply)
       .catch(err => reply({ ok: false, error: String(err?.message || err) }));
     return true;
@@ -182,16 +217,34 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
 
   if (msg.cmd === "boost") {
     (async () => {
-      await chrome.storage.local.set({ boost: msg.boost });
+      const val = Math.max(MIN_BOOST, Math.min(MAX_BOOST, Number(msg.boost) || DEFAULT_BOOST));
+      await chrome.storage.local.set({ boost: val, boostSchemaVersion: BOOST_SCHEMA_VERSION });
       if (await hasOffscreen()) {
         chrome.runtime.sendMessage({
           target: "offscreen",
           cmd: "offscreen_boost",
           tabId: msg.tabId,
-          boost: msg.boost,
+          boost: val,
         }).catch(() => {});
       }
       reply({ ok: true });
+    })();
+    return true;
+  }
+
+  if (msg.cmd === "mode") {
+    (async () => {
+      const mode = VALID_MODES.has(msg.mode) ? msg.mode : DEFAULT_MODE;
+      await chrome.storage.local.set({ mode });
+      if (await hasOffscreen()) {
+        chrome.runtime.sendMessage({
+          target: "offscreen",
+          cmd: "offscreen_mode",
+          tabId: msg.tabId,
+          mode,
+        }).catch(() => {});
+      }
+      reply({ ok: true, mode });
     })();
     return true;
   }
