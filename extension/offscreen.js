@@ -117,7 +117,7 @@ async function startTab({ tabId, streamId, boost = 3.0, mode = "balanced" }) {
 
   // Output meter tap (reflects live boosted & mastered cage/crowd level)
   const outAnalyser = ctx.createAnalyser();
-  outAnalyser.fftSize = 256;
+  outAnalyser.fftSize = 1024;   // ~21 ms window: steady enough for the popup wave
   limiter.connect(outAnalyser);
 
   if (ctx.state === "suspended") {

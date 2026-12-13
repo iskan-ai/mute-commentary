@@ -1,0 +1,227 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 880px; height: 520px; overflow: hidden;
+    background: #0b0c0e;
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color: #e8eaed;
+    -webkit-font-smoothing: antialiased;
+  }
+  .win {
+    position: absolute; left: 20px; top: 16px; width: 840px; height: 488px;
+    border-radius: 12px; overflow: hidden;
+    background: #1f2023;
+    box-shadow: 0 0 0 1px #2c2e33, 0 18px 50px rgba(0,0,0,.55);
+  }
+  .bar {
+    height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
+    background: #232428; border-bottom: 1px solid #111214;
+  }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights i:nth-child(1) { background: #ff5f57; }
+  .lights i:nth-child(2) { background: #febc2e; }
+  .lights i:nth-child(3) { background: #28c840; }
+  .nav { display: flex; gap: 10px; color: #8a8d93; }
+  .nav svg { width: 16px; height: 16px; }
+  .addr {
+    flex: 1; height: 30px; border-radius: 8px; background: #17181b;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    color: #c9ccd1; font-size: 12.5px;
+  }
+  .addr svg { width: 12px; height: 12px; color: #8a8d93; }
+  .ext {
+    position: relative; width: 30px; height: 30px; border-radius: 7px;
+    display: grid; place-items: center;
+  }
+  .ext.hover { background: #34363b; }
+  .ext img { width: 18px; height: 18px; border-radius: 4px; }
+  .badge {
+    position: absolute; right: -3px; bottom: 0px;
+    font: 700 8.5px/1 -apple-system, sans-serif; color: #fff;
+    background: #22c55e; border-radius: 3px; padding: 2px 3px;
+    display: none;
+  }
+  .more { color: #8a8d93; width: 16px; height: 16px; }
+  .video { position: absolute; left: 0; top: 46px; width: 840px; height: 442px; overflow: hidden; background: #000; }
+  .video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shade {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 170px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.45) 60%, rgba(0,0,0,.72));
+  }
+  .cc {
+    position: absolute; left: 0; right: 0; bottom: 44px; text-align: center;
+  }
+  .cc span {
+    display: inline-block; font-size: 19px; line-height: 1.3; font-weight: 500;
+    color: #fff; background: rgba(8,8,8,.78); padding: 4px 12px 5px; border-radius: 3px;
+  }
+  .popup {
+    position: absolute; top: 52px; right: 40px;
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 0 0 1px #2d3138, 0 12px 36px rgba(0,0,0,.6);
+    transform-origin: top right;
+    display: none;
+  }
+  .popup iframe { border: 0; width: 284px; display: block; }
+  .cursor { position: absolute; left: 0; top: 0; width: 20px; height: 26px; pointer-events: none; transform-origin: 3px 3px; }
+</style>
+</head>
+<body>
+  <div class="win">
+    <div class="bar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="nav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".45"><path d="m9 18 6-6-6-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </div>
+      <div class="addr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Main Event, Round 3</span>
+      </div>
+      <div class="ext" id="ext"><img src="/extension/icons/icon48.png" alt=""><span class="badge" id="badge">ON</span></div>
+      <svg class="more" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+    </div>
+    <div class="video">
+      <img src="plate.png" alt="">
+      <div class="shade"></div>
+      <div class="cc"><span id="cc"></span></div>
+    </div>
+    <div class="popup" id="popup"><iframe id="pf" scrolling="no"></iframe></div>
+  </div>
+  <svg class="cursor" id="cursor" viewBox="0 0 20 26">
+    <path d="M2 2 L2 21 L6.8 16.6 L10 24 L13.2 22.6 L10.1 15.4 L16.5 15.4 Z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>
+
+<script>
+// ---------- timeline (seconds) ----------
+const T = {
+  toIcon: [0.5, 1.3],   // cursor travels to the extension icon
+  clickIcon: 1.45,
+  popupIn: [1.5, 1.68],
+  toBtn: [1.95, 2.55],
+  clickBtn: 2.75,
+  toVideo: [4.3, 5.0],
+  clickVideo: 5.2,
+  end: 9.0,
+};
+
+const captions = [
+  [0.0, 1.25, "He's hurt! Big right hand!"],
+  [1.25, 2.75, "He's backing up to the fence now"],
+  [3.05, 4.7, "[crowd roaring]"],
+  [4.9, 6.6, "[gloves landing]"],
+  [6.8, 9.0, "[corner: \"Hands up! Hands up!\"]"],
+];
+
+const P = {
+  start: [470, 300],
+  icon: null,
+  btn: null,       // filled once popup is laid out
+  video: [560, 300],
+};
+
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : (t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+const prog = ([a, b], t) => ease((t - a) / (b - a));
+
+// deterministic smooth noise for meters
+function noise(t, seed) {
+  return (Math.sin(t * 7.1 + seed) * .5 + Math.sin(t * 13.3 + seed * 2.3) * .3 + Math.sin(t * 3.7 + seed * .7) * .2);
+}
+
+let pdoc;
+window.ready = (async () => {
+  const html = await (await fetch("/extension/popup.html")).text();
+  const base = location.origin + "/extension/";
+  document.getElementById("pf").srcdoc = html
+    .replace('<script src="popup.js"><\/script>', "")
+    .replace("<head>", `<head><base href="${base}"><style>*{transition:none!important}</style>`);
+  await new Promise(r => document.getElementById("pf").onload = r);
+  pdoc = document.getElementById("pf").contentDocument;
+  await document.fonts.ready;
+  return true;
+})();
+
+function setPopupState(on, t) {
+  const tg = pdoc.getElementById("toggle");
+  tg.setAttribute("aria-pressed", String(on));
+  tg.textContent = on ? "Commentary Muted — Click to Restore" : "Mute Commentary";
+  const pill = pdoc.getElementById("pill");
+  pill.textContent = on ? "ON" : "OFF";
+  pill.className = on ? "pill on" : "pill";
+  pdoc.getElementById("meters").hidden = !on;
+  if (on) {
+    const mid = .58 + .18 * noise(t, 1);
+    const side = .64 + .14 * noise(t, 4);
+    pdoc.getElementById("bar-mid").style.width = Math.round(mid * 100) + "%";
+    pdoc.getElementById("bar-side").style.width = Math.round(side * 100) + "%";
+  }
+}
+
+window.seek = function (t) {
+  const on = t >= T.clickBtn;
+  const popupOpen = t >= T.popupIn[0] && t < T.clickVideo;
+
+  // popup
+  const pop = document.getElementById("popup");
+  const pf = document.getElementById("pf");
+  pop.style.display = popupOpen ? "block" : "none";
+  if (popupOpen) {
+    setPopupState(on, t);
+    // button pressed state
+    const tg = pdoc.getElementById("toggle");
+    tg.style.transform = (t >= T.clickBtn - .08 && t < T.clickBtn + .04) ? "scale(0.98)" : "";
+    pf.style.height = pdoc.body.scrollHeight + "px";
+    const k = prog(T.popupIn, t);
+    pop.style.opacity = k;
+    pop.style.transform = `translateY(${(1 - k) * -4}px) scale(${.985 + .015 * k})`;
+  }
+
+  // toolbar
+  document.getElementById("badge").style.display = on ? "block" : "none";
+
+  // captions
+  const c = captions.find(([a, b]) => t >= a && t < b);
+  const cc = document.getElementById("cc");
+  cc.textContent = c ? c[2] : "";
+  cc.style.display = c ? "inline-block" : "none";
+
+  // cursor path
+  if (!P.icon) {
+    const e = document.getElementById("ext").getBoundingClientRect();
+    P.icon = [e.left + e.width / 2 + 1, e.top + e.height / 2 + 1];
+  }
+  if (!P.btn && popupOpen) {
+    const r = pf.getBoundingClientRect();
+    const b = pdoc.getElementById("toggle").getBoundingClientRect();
+    P.btn = [r.left + b.left + b.width * .55, r.top + b.top + b.height * .55];
+  }
+  let x, y;
+  if (t < T.toBtn[0]) {
+    const k = prog(T.toIcon, t);
+    x = lerp(P.start[0], P.icon[0], k); y = lerp(P.start[1], P.icon[1], k);
+  } else if (t < T.toVideo[0] || !P.btn) {
+    const k = P.btn ? prog(T.toBtn, t) : 0;
+    const B = P.btn || P.icon;
+    x = lerp(P.icon[0], B[0], k); y = lerp(P.icon[1], B[1], k);
+  } else {
+    const k = prog(T.toVideo, t);
+    x = lerp(P.btn[0], P.video[0], k); y = lerp(P.btn[1], P.video[1], k);
+  }
+  const pressed = [T.clickIcon, T.clickBtn, T.clickVideo].some(c => t >= c - .08 && t < c + .04);
+  const cur = document.getElementById("cursor");
+  cur.style.transform = `translate(${x - 3}px, ${y - 3}px) scale(${pressed ? .88 : 1})`;
+
+  const nearIcon = Math.hypot(x - P.icon[0], y - P.icon[1]) < 16;
+  document.getElementById("ext").classList.toggle("hover", nearIcon || popupOpen);
+};
+</script>
+</body>
+</html>
