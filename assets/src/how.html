@@ -1,0 +1,194 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 880px; height: 460px; overflow: hidden; position: relative;
+    background: #0f1012; color: #e8eaed;
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 { position: absolute; left: 40px; top: 26px; margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  #sub { position: absolute; left: 40px; top: 54px; color: #9aa0a8; font-size: 13.5px; }
+  .state {
+    position: absolute; right: 40px; top: 28px; font-size: 13px; color: #9aa0a8;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .state b {
+    font-weight: 650; font-size: 12px; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid #2a303a; background: #1d2128; color: #8b94a0;
+  }
+  .state b.on { background: #22c55e1f; color: #4ade80; border-color: #22c55e55; }
+  canvas { position: absolute; left: 0; top: 0; z-index: 0; }
+  h1, #sub, .state { z-index: 1; }
+</style>
+</head>
+<body>
+  <h1>Commentators sit dead center in the stereo mix</h1>
+  <div id="sub"></div>
+  <div class="state">Mute Commentary <b id="st">Off</b></div>
+  <canvas id="c" width="1760" height="920" style="width:880px;height:460px"></canvas>
+<script>
+const W = 880, H = 460;
+const M = { x0: 96, x1: 840, y0: 100, y1: 396 };   // map rect
+const F0 = 30, F1 = 16000;
+const u2x = u => M.x0 + u * (M.x1 - M.x0);
+const f2u = f => Math.log(f / F0) / Math.log(F1 / F0);
+const y2px = y => M.y0 + (y + 1) / 2 * (M.y1 - M.y0);     // y: -1 = Left, +1 = Right
+
+const T = { on: 4.0, fade: 0.45, end: 10.0 };
+const punches = [0.3, 1.5, 2.8, 4.8, 6.0, 7.3, 8.5];
+const corner = [[0.0, 3.6], [4.7, 9.9]];
+
+// balanced-mode constants from extension/worklet.js
+const BASS_FULL = 75, BASS_TRANS = 108, AIR = 10500;
+
+function hash(n) { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x) { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return hash(i) * (1 - k) + hash(i + 1) * k; }
+const g = (x, m, s) => Math.exp(-(((x - m) / s) ** 2));
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function bandGain(f) {      // how strongly the centre is cut at this frequency
+  if (f <= BASS_FULL) return 0;
+  if (f < BASS_TRANS) return 0.5 * (1 - Math.cos(Math.PI * (f - BASS_FULL) / (BASS_TRANS - BASS_FULL)));
+  if (f > AIR) return 1 - 0.3 * Math.min(1, (f - AIR) / 5500);
+  return 1;
+}
+
+function field(f, y, t, on) {
+  const u = f2u(f);
+  // crowd: broadband, spread across the whole stage
+  const crowd = 0.2 * smooth(120, 400, f) * (1 - smooth(9000, 15000, f)) *
+    (0.6 + 0.4 * vnoise(u * 38) * vnoise(y * 6 + 57.3)) * (0.85 + 0.15 * Math.abs(y));
+  // commentary: dead centre, speech formants, syllable rhythm
+  const syl = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(t * 5.3) * Math.sin(t * 1.7 + 0.6)), 0.6);
+  const formants = 0.55 * g(u, f2u(240), 0.05) + 0.9 * g(u, f2u(650), 0.07) + 0.7 * g(u, f2u(1500), 0.07)
+    + 0.45 * g(u, f2u(3000), 0.06) + 0.2 * g(u, f2u(6000), 0.07);
+  const comm = 1.05 * g(y, 0, 0.075) * formants * syl * (0.85 + 0.15 * vnoise(u * 30 + t * 3));
+  // corner coach: off to the left, mid range, intermittent
+  let cor = 0;
+  for (const [a, b] of corner) {
+    const w = smooth(a, a + 0.15, t) * (1 - smooth(b - 0.15, b, t));
+    cor += w * 0.6 * g(y, -0.55, 0.07) * (0.5 * g(u, f2u(500), 0.08) + 0.7 * g(u, f2u(1200), 0.09) + 0.35 * g(u, f2u(2800), 0.07))
+      * (0.6 + 0.4 * Math.abs(Math.sin(t * 6.1)));
+  }
+  // punches: sub-bass thump plus a short broadband crack
+  let pun = 0;
+  for (const p of punches) {
+    const d = t - p;
+    if (d < 0 || d > 1.0) continue;
+    const env = Math.exp(-d * 4);
+    pun += env * (1.25 * g(u, f2u(55), 0.08) * g(y, 0, 0.32) + 0.35 * smooth(300, 900, f) * g(y, 0.1, 0.6) * Math.exp(-d * 14));
+  }
+  // engine: only the dead-centre part is cut, and only inside the vocal band
+  let centreGain = 1;
+  if (on > 0) centreGain = 1 - on * bandGain(f);
+  const centreness = g(y, 0, 0.16);
+  const keep = 1 - centreness * (1 - centreGain);
+  // centre-panned content is cut; side content stays
+  return crowd + cor + pun * (1 - (1 - keep) * 0.15) + comm * keep;
+}
+
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+ctx.scale(2, 2);
+const GW = 372, GH = 148;
+const img = new OffscreenCanvas(GW, GH);
+const ictx = img.getContext("2d");
+const id = ictx.createImageData(GW, GH);
+const BG = [17, 18, 21], FG = [246, 240, 230];
+
+function drawMap(t, on) {
+  for (let j = 0; j < GH; j++) {
+    const y = -1 + 2 * (j + .5) / GH;
+    for (let i = 0; i < GW; i++) {
+      const u = (i + .5) / GW;
+      const f = F0 * Math.pow(F1 / F0, u);
+      let v = field(f, y, t, on);
+      v = 1 - Math.exp(-v * 1.6);
+      const k = (j * GW + i) * 4;
+      for (let c = 0; c < 3; c++) id.data[k + c] = BG[c] + (FG[c] - BG[c]) * v;
+      id.data[k + 3] = 255;
+    }
+  }
+  ictx.putImageData(id, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, M.x0, M.y0, M.x1 - M.x0, M.y1 - M.y0);
+}
+
+function label(text, x, y, color, align = "left", weight = 500) {
+  ctx.font = `${weight} 12.5px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(15,16,18,.85)"; ctx.lineJoin = "round";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function axes() {
+  ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = "#7d838c";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  ctx.fillText("Left", M.x0 - 12, y2px(-0.85));
+  ctx.fillText("Center", M.x0 - 12, y2px(0));
+  ctx.fillText("Right", M.x0 - 12, y2px(0.85));
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const [f, s] of [[50, "50 Hz"], [100, "100"], [200, "200"], [500, "500"], [1000, "1k"], [2000, "2k"], [5000, "5k"], [10000, "10k"]]) {
+    const x = u2x(f2u(f));
+    ctx.fillStyle = "#7d838c";
+    ctx.fillText(s, x, M.y1 + 10);
+    ctx.fillStyle = "#2a2d33";
+    ctx.fillRect(x - .5, M.y1, 1, 5);
+  }
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#5f656e";
+  ctx.fillText("Pitch", M.x1, M.y1 + 28);
+  ctx.strokeStyle = "#2a2d33"; ctx.lineWidth = 1;
+  ctx.strokeRect(M.x0 - .5, M.y0 - .5, M.x1 - M.x0 + 1, M.y1 - M.y0 + 1);
+}
+
+function zone(on) {
+  if (on <= 0) return;
+  const xa = u2x(f2u(BASS_TRANS)), xb = u2x(f2u(AIR));
+  const ya = y2px(-0.2), yb = y2px(0.2);
+  ctx.save();
+  ctx.globalAlpha = on;
+  ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 1.5;
+  ctx.setLineDash([]);
+  ctx.strokeRect(xa, ya, xb - xa, yb - ya);
+  label("108 Hz", xa, yb + 12, "#4ade80", "center");
+  label("10.5 kHz", xb, yb + 12, "#4ade80", "center");
+  ctx.restore();
+}
+
+window.ready = document.fonts.ready.then(() => true);
+
+window.seek = function (t) {
+  const on = Math.min(1, Math.max(0, (t - T.on) / T.fade));
+  const onEase = on * on * (3 - 2 * on);
+  ctx.fillStyle = "#0f1012";
+  ctx.fillRect(0, 0, W, H);
+  drawMap(t, onEase);
+  axes();
+  // direct labels on the sources
+  label(onEase > .5 ? "Commentators, removed" : "Commentators", u2x(f2u(650)), y2px(0) - 42, onEase > .5 ? "#4ade80" : "#f3efe8", "center", 600);
+  label("Crowd", u2x(f2u(4000)), y2px(-0.82), "#c9ccd1", "center");
+  label("Corner", u2x(f2u(1200)), y2px(-0.55) - 19, "#c9ccd1", "center");
+  label("Punches", u2x(f2u(55)), y2px(0.55), "#c9ccd1", "center");
+  zone(onEase);
+
+  const st = document.getElementById("st");
+  st.textContent = t >= T.on ? "On" : "Off";
+  st.className = t >= T.on ? "on" : "";
+  document.getElementById("sub").textContent = t >= T.on
+    ? "Only the center strip from 108 Hz to 10.5 kHz is cut. Everything else plays as before."
+    : "The crowd and corners are spread left and right. Punch bass sits below the voice range.";
+};
+</script>
+</body>
+</html>
