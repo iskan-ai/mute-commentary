@@ -18,16 +18,15 @@ loop_fade() {
   done
 }
 
-# to_gif <dir> <fps> <colors> <out>
+# to_gif <dir> <fps> <colors> <out> [dither]
 to_gif() {
   ffmpeg -v error -y -framerate "$2" -i "$1/f%04d.png" \
-    -vf "scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${3}:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" \
+    -vf "scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${3}:stats_mode=full[p];[b][p]paletteuse=dither=${5:-sierra2_4a}:diff_mode=rectangle" \
     "$4"
 }
 
-node render.mjs demo.html "$work/demo" 9 25 880 520
-loop_fade "$work/demo" 225 12
-to_gif "$work/demo" 25 256 ../demo.gif
+node render.mjs demo.html "$work/demo" 10 25 880 520
+to_gif "$work/demo" 25 64 ../demo.gif none
 
 node render.mjs how.html "$work/how" 10 12.5 880 460
 loop_fade "$work/how" 125 6

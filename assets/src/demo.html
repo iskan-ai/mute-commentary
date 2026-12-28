@@ -3,224 +3,147 @@
 <head>
 <meta charset="utf-8">
 <style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(barlow-condensed-800-latin.woff2) format("woff2"); }
+  :root { --bg: #0d0e0f; --ink: #ecebe8; --cut: #ff5a4a; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body {
-    width: 880px; height: 520px; overflow: hidden;
-    background: #0b0c0e;
-    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-    color: #e8eaed;
-    -webkit-font-smoothing: antialiased;
-  }
-  .win {
-    position: absolute; left: 20px; top: 16px; width: 840px; height: 488px;
-    border-radius: 12px; overflow: hidden;
-    background: #1f2023;
-    box-shadow: 0 0 0 1px #2c2e33, 0 18px 50px rgba(0,0,0,.55);
-  }
-  .bar {
-    height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
-    background: #232428; border-bottom: 1px solid #111214;
-  }
-  .lights { display: flex; gap: 8px; }
-  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
-  .lights i:nth-child(1) { background: #ff5f57; }
-  .lights i:nth-child(2) { background: #febc2e; }
-  .lights i:nth-child(3) { background: #28c840; }
-  .nav { display: flex; gap: 10px; color: #8a8d93; }
-  .nav svg { width: 16px; height: 16px; }
-  .addr {
-    flex: 1; height: 30px; border-radius: 8px; background: #17181b;
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    color: #c9ccd1; font-size: 12.5px;
-  }
-  .addr svg { width: 12px; height: 12px; color: #8a8d93; }
-  .ext {
-    position: relative; width: 30px; height: 30px; border-radius: 7px;
-    display: grid; place-items: center;
-  }
-  .ext.hover { background: #34363b; }
-  .ext img { width: 18px; height: 18px; border-radius: 4px; }
-  .badge {
-    position: absolute; right: -3px; bottom: 0px;
-    font: 700 8.5px/1 -apple-system, sans-serif; color: #fff;
-    background: #22c55e; border-radius: 3px; padding: 2px 3px;
-    display: none;
-  }
-  .more { color: #8a8d93; width: 16px; height: 16px; }
-  .video { position: absolute; left: 0; top: 46px; width: 840px; height: 442px; overflow: hidden; background: #000; }
-  .video img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .shade {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 170px;
-    background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.45) 60%, rgba(0,0,0,.72));
-  }
-  .cc {
-    position: absolute; left: 0; right: 0; bottom: 44px; text-align: center;
-  }
-  .cc span {
-    display: inline-block; font-size: 19px; line-height: 1.3; font-weight: 500;
-    color: #fff; background: rgba(8,8,8,.78); padding: 4px 12px 5px; border-radius: 3px;
-  }
-  .popup {
-    position: absolute; top: 52px; right: 40px;
-    border-radius: 10px; overflow: hidden;
-    box-shadow: 0 0 0 1px #2d3138, 0 12px 36px rgba(0,0,0,.6);
-    transform-origin: top right;
-    display: none;
-  }
-  .popup iframe { border: 0; width: 284px; display: block; }
-  .cursor { position: absolute; left: 0; top: 0; width: 20px; height: 26px; pointer-events: none; transform-origin: 3px 3px; }
+  body { width: 880px; height: 520px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .say { position: absolute; left: 40px; top: 34px; font: 800 66px/70px "Barlow Condensed", sans-serif; letter-spacing: -0.005em; }
+  .say div { position: relative; width: max-content; white-space: pre; height: 70px; }
+  #talk { color: var(--cut); }
+  #talk i { position: absolute; left: -6px; right: -6px; top: 37px; height: 7px; background: var(--ink); transform-origin: left; }
+  #wave { position: absolute; left: 0; top: 340px; width: 880px; height: 160px; }
+  #popup { position: absolute; left: 474px; top: 40px; width: 272px; transform: scale(1.35); transform-origin: 0 0;
+           border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px #34363a; }
+  #popup iframe { display: block; border: 0; width: 272px; }
+  #cursor { position: absolute; left: 0; top: 0; width: 28px; height: 36px; transform-origin: 3px 3px; }
 </style>
 </head>
 <body>
-  <div class="win">
-    <div class="bar">
-      <div class="lights"><i></i><i></i><i></i></div>
-      <div class="nav">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".45"><path d="m9 18 6-6-6-6"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-      </div>
-      <div class="addr">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>Main Event, Round 3</span>
-      </div>
-      <div class="ext" id="ext"><img src="/extension/icons/icon48.png" alt=""><span class="badge" id="badge">ON</span></div>
-      <svg class="more" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
-    </div>
-    <div class="video">
-      <img src="plate.png" alt="">
-      <div class="shade"></div>
-      <div class="cc"><span id="cc"></span></div>
-    </div>
-    <div class="popup" id="popup"><iframe id="pf" scrolling="no"></iframe></div>
-  </div>
-  <svg class="cursor" id="cursor" viewBox="0 0 20 26">
-    <path d="M2 2 L2 21 L6.8 16.6 L10 24 L13.2 22.6 L10.1 15.4 L16.5 15.4 Z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
-  </svg>
+  <div class="say" id="talk"></div>
+  <div class="say" id="fight"></div>
+  <canvas id="wave" width="1760" height="320"></canvas>
+  <div id="popup"><iframe id="pf" scrolling="no"></iframe></div>
+  <svg id="cursor" viewBox="0 0 20 26"><path d="M2 2 L2 21 L6.8 16.6 L10 24 L13.2 22.6 L10.1 15.4 L16.5 15.4 Z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
 
 <script>
-// ---------- timeline (seconds) ----------
-const T = {
-  toIcon: [0.5, 1.3],   // cursor travels to the extension icon
-  clickIcon: 1.45,
-  popupIn: [1.5, 1.68],
-  toBtn: [1.95, 2.55],
-  clickBtn: 2.75,
-  toVideo: [4.3, 5.0],
-  clickVideo: 5.2,
-  end: 9.0,
-};
+// ---------- timeline (seconds)
+const CLICK = 3.3;
+const MOVE = [2.1, 3.1];        // cursor to the switch
+const LEAVE = [4.2, 5.0];       // and out of the way
+const RESET = 9.7;              // switch back off and clear the frame before the loop restarts
 
-const captions = [
-  [0.0, 1.25, "He's hurt! Big right hand!"],
-  [1.25, 2.75, "He's backing up to the fence now"],
-  [3.05, 4.7, "[crowd roaring]"],
-  [4.9, 6.6, "[gloves landing]"],
-  [6.8, 9.0, "[corner: \"Hands up! Hands up!\"]"],
+// What the commentators say, word by word. Starts mid-sentence so frame 0 isn't empty.
+const TALK = [
+  [[-1.2, "“He’s"], [-0.9, "hurt!"], [-0.5, "He’s"]],
+  [[-0.2, "hurt!"], [0.4, "Big"], [0.65, "right"]],
+  [[0.9, "hand"], [1.3, "and"], [1.5, "he’s"]],
+  [[1.75, "backing"], [2.15, "up"], [2.4, "to…”"]],
 ];
+// What is left once they are gone.
+const FIGHT = [[4.0, "Thud. "], [4.55, "Thud."], [5.6, "Corner:"], [6.0, "“Hands up!”"], [7.4, "Crowd roars"]];
+const LINES = [[0, 1], [2], [3], [4]];
+const PUNCH = [[-3.1, .7], [-1.6, .8], [0.2, .75], [1.6, .65], [2.7, .7], [4.0, .95], [4.55, 1], [7.3, 1], [8.9, .7]];
 
-const P = {
-  start: [470, 300],
-  icon: null,
-  btn: null,       // filled once popup is laid out
-  video: [560, 300],
-};
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const out = x => 1 - (1 - clamp(x)) ** 3;
+const inOut = x => (x = clamp(x), x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const swell = (t, a, b, r) => clamp((t - a) / r) * clamp((b - t) / r);
 
-const ease = t => t < 0 ? 0 : t > 1 ? 1 : (t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2);
-const lerp = (a, b, k) => a + (b - a) * k;
-const prog = ([a, b], t) => ease((t - a) / (b - a));
-
-// deterministic smooth noise for meters
-function noise(t, seed) {
-  return (Math.sin(t * 7.1 + seed) * .5 + Math.sin(t * 13.3 + seed * 2.3) * .3 + Math.sin(t * 3.7 + seed * .7) * .2);
+function voice(t) {             // speech: syllables, with short gaps between phrases
+  const syll = .35 + .65 * Math.abs(Math.sin(t * 9.3) * Math.cos(t * 2.1 + .6));
+  const gap = Math.sin(t * 2.3 + 1) < -.9 ? .2 : 1;
+  return syll * gap * (.7 + .3 * hash(Math.round(t * 30) + 5));
+}
+function fight(t) {
+  const h = hash(Math.round(t * 30));
+  let v = .07 + .07 * h;                                                              // arena bed
+  for (const [p, a] of PUNCH) if (t >= p) v = Math.max(v, a * Math.exp(-(t - p) * 9) * (.8 + .2 * h));
+  v = Math.max(v, swell(t, 6.0, 6.9, .1) * (.2 + .3 * Math.abs(Math.sin(t * 8))));    // corner
+  v = Math.max(v, swell(t, 7.3, 11, .7) * (.42 + .3 * h));                            // crowd
+  return v;
 }
 
-let pdoc;
+// ---------- text
+const talk = document.getElementById("talk"), fightEl = document.getElementById("fight");
+const word = (at, text) => { const s = document.createElement("span"); s.dataset.at = at; s.textContent = text; return s; };
+for (const line of TALK) {
+  const d = document.createElement("div");
+  line.forEach(([at, w], i) => d.append(word(at, (i ? " " : "") + w)));
+  d.append(document.createElement("i"));
+  talk.append(d);
+}
+for (const idx of LINES) {
+  const d = document.createElement("div");
+  for (const i of idx) d.append(word(...FIGHT[i]));
+  fightEl.append(d);
+}
+
+// ---------- the extension's own popup
+const pf = document.getElementById("pf");
+let doc, pg, target;
 window.ready = (async () => {
   const html = await (await fetch("/extension/popup.html")).text();
-  const base = location.origin + "/extension/";
-  document.getElementById("pf").srcdoc = html
-    .replace('<script src="popup.js"><\/script>', "")
-    .replace("<head>", `<head><base href="${base}"><style>*{transition:none!important}</style>`);
-  await new Promise(r => document.getElementById("pf").onload = r);
-  pdoc = document.getElementById("pf").contentDocument;
-  await document.fonts.ready;
-  return true;
+  const loaded = new Promise(r => pf.onload = r);
+  pf.srcdoc = html.replace(/<script[^>]*><\/script>/g, "")
+    .replace("<head>", `<head><base href="${location.origin}/extension/"><style>*,*::after{transition:none!important}</style>`)
+    .replace('<html lang="en">', '<html lang="en" data-theme="dark">');
+  await loaded;
+  await document.fonts.load('800 66px "Barlow Condensed"');
+  doc = pf.contentDocument;
+  pf.style.height = Math.ceil(doc.body.getBoundingClientRect().height) + "px";
+  const c = doc.getElementById("wave");
+  c.width = c.clientWidth * 3; c.height = c.clientHeight * 3;
+  pg = c.getContext("2d"); pg.scale(3, 3);
+  const p = document.getElementById("popup").getBoundingClientRect(), b = doc.getElementById("toggle").getBoundingClientRect();
+  target = [p.left + (b.left + b.width * .55) * 1.35, p.top + (b.top + b.height * .6) * 1.35];
 })();
 
-function setPopupState(on, t) {
-  const tg = pdoc.getElementById("toggle");
-  tg.setAttribute("aria-pressed", String(on));
-  tg.textContent = on ? "Commentary Muted — Click to Restore" : "Mute Commentary";
-  const pill = pdoc.getElementById("pill");
-  pill.textContent = on ? "ON" : "OFF";
-  pill.className = on ? "pill on" : "pill";
-  pdoc.getElementById("meters").hidden = !on;
-  if (on) {
-    const mid = .58 + .18 * noise(t, 1);
-    const side = .64 + .14 * noise(t, 4);
-    pdoc.getElementById("bar-mid").style.width = Math.round(mid * 100) + "%";
-    pdoc.getElementById("bar-side").style.width = Math.round(side * 100) + "%";
+// Same drawing as extension/popup.js: heard in ink, removed commentary in red behind it.
+function popupWave(t) {
+  const c = doc.getElementById("wave"), W = c.clientWidth, H = c.clientHeight, mid = H / 2, amp = mid - 1;
+  pg.clearRect(0, 0, W, H);
+  pg.fillStyle = "#2c2d2f"; pg.fillRect(0, mid - .5, W, 1);
+  const n = Math.floor(t * 30);
+  for (let i = 0; i < W / 3; i++) {
+    const s = (n - i) / 30; if (s < CLICK + .1) break;
+    const x = W - (i + 1) * 3, r = voice(s) * .85 * amp, h = fight(s) * amp;
+    pg.fillStyle = "#ff5a4a"; pg.fillRect(x, mid - r, 2, r * 2);
+    pg.fillStyle = "#ecebe8"; pg.fillRect(x, mid - h, 2, h * 2);
   }
 }
 
-window.seek = function (t) {
-  const on = t >= T.clickBtn;
-  const popupOpen = t >= T.popupIn[0] && t < T.clickVideo;
-
-  // popup
-  const pop = document.getElementById("popup");
-  const pf = document.getElementById("pf");
-  pop.style.display = popupOpen ? "block" : "none";
-  if (popupOpen) {
-    setPopupState(on, t);
-    // button pressed state
-    const tg = pdoc.getElementById("toggle");
-    tg.style.transform = (t >= T.clickBtn - .08 && t < T.clickBtn + .04) ? "scale(0.98)" : "";
-    pf.style.height = pdoc.body.scrollHeight + "px";
-    const k = prog(T.popupIn, t);
-    pop.style.opacity = k;
-    pop.style.transform = `translateY(${(1 - k) * -4}px) scale(${.985 + .015 * k})`;
+// What comes out of the speakers. The commentary simply stops at the click.
+const g = document.getElementById("wave").getContext("2d"); g.scale(2, 2);
+function soundtrack(t) {
+  const W = 880, mid = 80, amp = 78, speed = 160, rate = 20;
+  g.clearRect(0, 0, W, 160);
+  for (let n = Math.floor(t * rate); ; n--) {
+    const s = n / rate, x = W - (t - s) * speed; if (x < -8) break;
+    if (s < CLICK) { const r = voice(s) * amp; g.fillStyle = "#ff5a4a"; g.fillRect(x, mid - r, 5, r * 2); }
+    const h = Math.max(fight(s), fight(s + .033)) * amp;     // peak over the bar's slice, so punches aren't skipped
+    g.fillStyle = "#ecebe8"; g.fillRect(x, mid - h, 5, h * 2);
   }
+}
 
-  // toolbar
-  document.getElementById("badge").style.display = on ? "block" : "none";
+window.seek = t => {
+  for (const s of document.querySelectorAll(".say span")) s.style.opacity = t >= +s.dataset.at ? 1 : 0;
+  // strike each line, then clear them
+  [...talk.children].forEach((d, i) => { d.lastChild.style.transform = `scaleX(${out((t - CLICK - i * .05) / .2)})`; });
+  talk.style.opacity = 1 - clamp((t - CLICK - .42) / .16);
 
-  // captions
-  const c = captions.find(([a, b]) => t >= a && t < b);
-  const cc = document.getElementById("cc");
-  cc.textContent = c ? c[2] : "";
-  cc.style.display = c ? "inline-block" : "none";
+  doc.getElementById("toggle").setAttribute("aria-checked", String(t >= CLICK && t < RESET));
+  popupWave(t); soundtrack(t);
+  const left = 1 - clamp((t - RESET) / .25);
+  for (const el of [fightEl, document.getElementById("wave"), doc.getElementById("wave")]) el.style.opacity = left;
 
-  // cursor path
-  if (!P.icon) {
-    const e = document.getElementById("ext").getBoundingClientRect();
-    P.icon = [e.left + e.width / 2 + 1, e.top + e.height / 2 + 1];
-  }
-  if (!P.btn && popupOpen) {
-    const r = pf.getBoundingClientRect();
-    const b = pdoc.getElementById("toggle").getBoundingClientRect();
-    P.btn = [r.left + b.left + b.width * .55, r.top + b.top + b.height * .55];
-  }
-  let x, y;
-  if (t < T.toBtn[0]) {
-    const k = prog(T.toIcon, t);
-    x = lerp(P.start[0], P.icon[0], k); y = lerp(P.start[1], P.icon[1], k);
-  } else if (t < T.toVideo[0] || !P.btn) {
-    const k = P.btn ? prog(T.toBtn, t) : 0;
-    const B = P.btn || P.icon;
-    x = lerp(P.icon[0], B[0], k); y = lerp(P.icon[1], B[1], k);
-  } else {
-    const k = prog(T.toVideo, t);
-    x = lerp(P.btn[0], P.video[0], k); y = lerp(P.btn[1], P.video[1], k);
-  }
-  const pressed = [T.clickIcon, T.clickBtn, T.clickVideo].some(c => t >= c - .08 && t < c + .04);
+  const from = [600, 400], rest = [800, 372];
+  const a = inOut((t - MOVE[0]) / (MOVE[1] - MOVE[0])), b = inOut((t - LEAVE[0]) / (LEAVE[1] - LEAVE[0]));
+  const at = k => (from[k] + (target[k] - from[k]) * a) * (1 - b) + rest[k] * b;
   const cur = document.getElementById("cursor");
-  cur.style.transform = `translate(${x - 3}px, ${y - 3}px) scale(${pressed ? .88 : 1})`;
-
-  const nearIcon = Math.hypot(x - P.icon[0], y - P.icon[1]) < 16;
-  document.getElementById("ext").classList.toggle("hover", nearIcon || popupOpen);
+  cur.style.transform = `translate(${at(0) - 3}px, ${at(1) - 3}px) scale(${Math.abs(t - CLICK) < .07 ? .86 : 1})`;
+  cur.style.opacity = clamp((t - MOVE[0] + .3) / .2) * (1 - clamp((t - LEAVE[1] + .2) / .2));
 };
 </script>
 </body>
