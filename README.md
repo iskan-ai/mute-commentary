@@ -16,7 +16,7 @@
 </div>
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Clicking the Mute Commentary toolbar button during a fight: captions change from commentary to crowd and glove sounds" width="880">
+  <img src="assets/demo.gif" alt="Commentators talk over a fight. Turning on the Mute commentary switch strikes out their words, leaving the punches, the corner and the crowd." width="880">
 </p>
 
 ---
