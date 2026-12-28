@@ -3,7 +3,7 @@
   <h1>Mute Commentary</h1>
   <p><strong>Mute UFC &amp; sports commentators while keeping full-bass punches, octagon mics, corners, and true stereo crowd.</strong></p>
   <p>
-    Works in <strong>Chrome, Brave, Edge, Arc, and Opera</strong> on Paramount+.<br>
+    Works in <strong>Chrome, Brave, Edge, Arc, and Opera</strong> on Paramount+ and other sites.<br>
     Free, open-source, zero tracking, runs 100% locally in your browser.
   </p>
   <p>
@@ -48,7 +48,7 @@ Switch profiles live inside the popup without restarting playback:
 
 | Profile | Best for | Behavior |
 | :--- | :--- | :--- |
-| **Natural** | HD streams (UFC Fight Pass, Paramount+, YouTube HD) | Maximum bass & stereo width with clean center vocal mute |
+| **Natural** | HD streams (Paramount+ and other sites) | Maximum bass & stereo width with clean center vocal mute |
 | **Balanced** *(default)* | Everyday live fights & replays | Full sub-bass, true stereo, adaptive L/R balance lock |
 | **Strict** | Heavily compressed streams or loud commentary | Strongest center & near-center suppression |
 
