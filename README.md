@@ -16,7 +16,7 @@
 </div>
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Commentators talk over a fight. Turning on the Mute commentary switch strikes out their words, leaving the punches, the corner and the crowd." width="880">
+  <img src="assets/fight-demo.gif" alt="Commentators talk over a fight. Turning on the Mute commentary switch strikes out their words, leaving the punches, the corner and the crowd." width="880">
 </p>
 
 ---

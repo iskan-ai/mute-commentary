@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds assets/demo.gif and assets/how-it-works.gif.
+# Rebuilds assets/fight-demo.gif and assets/how-it-works.gif.
 # Needs: node, ffmpeg, ImageMagick (magick), and a Chromium browser
 # (Brave by default; set CHROME_PATH to use Chrome or Edge).
 set -euo pipefail
@@ -26,10 +26,10 @@ to_gif() {
 }
 
 node render.mjs demo.html "$work/demo" 10 25 880 600
-to_gif "$work/demo" 25 256 ../demo.gif bayer:bayer_scale=4
+to_gif "$work/demo" 25 256 ../fight-demo.gif bayer:bayer_scale=4
 
 node render.mjs how.html "$work/how" 10 12.5 880 460
 loop_fade "$work/how" 125 6
 to_gif "$work/how" 12.5 128 ../how-it-works.gif
 
-ls -la ../demo.gif ../how-it-works.gif
+ls -la ../fight-demo.gif ../how-it-works.gif
