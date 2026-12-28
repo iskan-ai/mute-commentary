@@ -26,7 +26,7 @@ to_gif() {
 }
 
 node render.mjs demo.html "$work/demo" 10 25 880 600
-to_gif "$work/demo" 25 160 ../demo.gif bayer:bayer_scale=4
+to_gif "$work/demo" 25 256 ../demo.gif bayer:bayer_scale=4
 
 node render.mjs how.html "$work/how" 10 12.5 880 460
 loop_fade "$work/how" 125 6

@@ -9,7 +9,7 @@
   <p>
     <a href="https://github.com/iskan-ai/mute-commentary/releases/latest/download/mute-commentary.zip"><strong>⬇️ Download Mute Commentary v2.0.0 (.zip)</strong></a>
     &nbsp;·&nbsp;
-    <a href="#install-30-seconds">Install in 30s</a>
+    <a href="#install">Install</a>
     &nbsp;·&nbsp;
     <a href="#how-it-works">How it works</a>
   </p>
@@ -21,18 +21,7 @@
 
 ---
 
-## Why v2.0 sounds like you're cageside
-
-Simple `L − R` vocal removers wipe out all bass, collapse stereo into hollow mono, and amplify codec hiss. Mute Commentary v2.0 runs a real-time **Hi-Fi Spectral AudioWorklet** directly in your browser:
-
-- **Full sub-bass impact (20–95 Hz kept 100%)** — Punches, leg kicks, takedowns, and mat thuds stay heavy and visceral instead of sounding thin.
-- **True stereo soundstage** — Corner coaches, octagon mics, and arena crowd stay wide in Left & Right ears (never collapsed to mono or out-of-phase).
-- **No crowd pumping** — Constant-power ambience compensation keeps the crowd bed smooth when commentators start and stop speaking.
-- **Handles real broadcast streams** — Adaptive L/R balance auto-trim nulls channel tilt leaks and cleans up lossy AAC/Opus swirl, finished with a punch-preserving mastering limiter.
-
----
-
-## Install (30 seconds)
+## Install
 
 1. **[Download the ZIP](https://github.com/iskan-ai/mute-commentary/releases/latest/download/mute-commentary.zip)** and unzip it.
 2. Open **`chrome://extensions`** in your browser.
@@ -59,7 +48,7 @@ Switch profiles live inside the popup without restarting playback:
 
 | Profile | Best for | Behavior |
 | :--- | :--- | :--- |
-| **Natural** | HD streams (UFC Fight Pass, ESPN+, YouTube HD) | Maximum bass & stereo width with clean center vocal mute |
+| **Natural** | HD streams (UFC Fight Pass, Paramount+, YouTube HD) | Maximum bass & stereo width with clean center vocal mute |
 | **Balanced** *(default)* | Everyday live fights & replays | Full sub-bass, true stereo, adaptive L/R balance lock |
 | **Strict** | Heavily compressed streams or loud commentary | Strongest center & near-center suppression |
 
