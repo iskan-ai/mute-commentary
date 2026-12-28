@@ -3,7 +3,7 @@
   <h1>Mute Commentary</h1>
   <p><strong>Mute UFC &amp; sports commentators while keeping full-bass punches, octagon mics, corners, and true stereo crowd.</strong></p>
   <p>
-    Works in <strong>Chrome, Brave, Edge, Arc, and Opera</strong> on any site (ESPN+, UFC Fight Pass, Paramount+, YouTube, etc.).<br>
+    Works in <strong>Chrome, Brave, Edge, Arc, and Opera</strong> on any site (UFC Fight Pass, Paramount+, YouTube, etc.).<br>
     Free, open-source, zero tracking, runs 100% locally in your browser.
   </p>
   <p>
