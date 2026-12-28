@@ -34,7 +34,7 @@
 
 ## How it works
 
-Commentators are mixed dead-center (identical in Left & Right ears), while punches, corners, and the crowd carry sub-bass weight and stereo width. A real-time **2048-point STFT AudioWorklet** isolates and carves out only dead-center vocal frequencies (110 Hz – 10.5 kHz) while keeping sub-bass and stereo ambience intact — zero AI bloat, ~42 ms latency, 100% local.
+Commentators are mixed dead-center (identical in Left & Right ears), while punches, corners, and the crowd carry sub-bass weight and stereo width. A real-time **2048-point STFT AudioWorklet** isolates and carves out only dead-center vocal frequencies (110 Hz – 10.5 kHz) while keeping sub-bass and stereo ambience intact, with ~42 ms latency, 100% local.
 
 <p align="center">
   <img src="assets/how-it-works.gif" alt="Map of pitch against stereo position: commentators sit in the center strip, which is the only part removed" width="880">
